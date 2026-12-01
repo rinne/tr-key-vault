@@ -271,6 +271,8 @@ resolution and algorithm-confusion rules as verify-jwt.
 - Request `data`: `{ "token": "ey…", "kid": "<uuid>" }` (`kid`
   optional)
 - Response `data`: `{ "header": { ... }, "data": <json> }`
+- A compressed (`zip: "DEF"`) payload may inflate to at most
+  `--max-request-body` bytes; a larger one is `1103`.
 
 Errors: 1101, 1102, 1103, 1106.
 

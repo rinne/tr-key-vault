@@ -325,6 +325,29 @@ test('jwe: asymmetric roundtrip and local interop', async function() {
 	assert.equal(dec3.data, 'plain string payload');
 });
 
+test('jwe: compressed payload inflation is bounded by max-request-body', async function() {
+	const gen = assertOk(await vault.call('generate-key',
+										   { alg: 'ECDH-ES', returnPublicKey: true }, alice));
+	const limit = vault.opt.value('max-request-body');
+	// JSON of a string is two quote bytes longer than the string.
+	const exact = 'a'.repeat(limit - 2);
+	const over = 'a'.repeat(limit - 1);
+	const exactToken = jwe.encrypt('ECDH-ES', gen.key, exact, { compressPayload: true });
+	const overToken = jwe.encrypt('ECDH-ES', gen.key, over, { compressPayload: true });
+	assert.ok(overToken.length < limit / 10);
+	const dec = assertOk(await vault.call('decrypt-jwe', { token: exactToken, kid: gen.kid }, alice));
+	assert.equal(dec.data, exact);
+	assertApiError(await vault.call('decrypt-jwe', { token: overToken, kid: gen.kid }, alice), 1103);
+	// The bound follows the configured limit.
+	vault.opt.set('max-request-body', limit * 2);
+	try {
+		const dec2 = assertOk(await vault.call('decrypt-jwe', { token: overToken, kid: gen.kid }, alice));
+		assert.equal(dec2.data, over);
+	} finally {
+		vault.opt.set('max-request-body', limit);
+	}
+});
+
 test('jwe: ML-KEM roundtrip and local interop', async function() {
 	for (const alg of [ 'ML-KEM-512@spinium.com', 'ML-KEM-768@spinium.com', 'ML-KEM-1024@spinium.com' ]) {
 		const gen = assertOk(await vault.call('generate-key', { alg, returnPublicKey: true }, alice));

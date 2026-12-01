@@ -318,7 +318,11 @@ function serverHandlers(ctx) {
 			const jwk = await unwrapKey(row);
 			let payload;
 			try {
-				payload = await jwe.decryptAsync(data.token, jwk);
+				// OQ round 9 D2: a compressed payload may inflate to at
+				// most the request body limit. Every create-jwe plaintext
+				// fits it; a caller-crafted decompression bomb does not.
+				payload = await jwe.decryptAsync(data.token, jwk,
+												 { maxDecompressedLength: ctx.opt.value('max-request-body') });
 			} catch (e) {
 				throw new ApiError(ERR.INVALID_INPUT_TOKEN);
 			}

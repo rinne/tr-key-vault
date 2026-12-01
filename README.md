@@ -210,6 +210,12 @@ committed dc/ stack runs exactly one nginx proxy (`1`); set `0` when
 the vault is reached directly. A wrong value makes `allowedIP`
 spoofable.
 
+`--max-request-body` also bounds `decrypt-jwe`: a compressed
+(`zip: "DEF"`) payload may inflate to at most that many bytes. Every
+token the vault created fits (its plaintext came in a request body),
+but **lowering the limit later can make larger compressed tokens
+created under the old limit undecryptable** until it is raised again.
+
 Prefer environment/file configuration over argv in production — argv
 is visible in `ps`.
 
