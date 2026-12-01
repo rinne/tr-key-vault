@@ -50,8 +50,13 @@ services:
     depends_on:
       - kv-postgres
 
+  # TLS termination. The proxy appends the client address to
+  # X-Forwarded-For, and the vault trusts exactly that one hop
+  # (--trusted-proxy-hops 1) for allowedIP checks. :latest follows the
+  # proxy's releases; pin a version in your copy to upgrade only when
+  # you choose.
   kv-proxy:
-    image: "timorinne/nginx-auto-tls-proxy:0.8.0"
+    image: "timorinne/nginx-auto-tls-proxy:latest"
     container_name: kv-proxy
     restart: unless-stopped
     ports:
